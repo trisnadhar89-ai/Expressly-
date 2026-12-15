@@ -33,6 +33,11 @@ jobs:
       - name: Create Android project
         run: npx cap add android
 
+      - name: Allow text-to-speech on Android
+        run: |
+          sed -i 's#<application#<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>\n    <application#' android/app/src/main/AndroidManifest.xml
+          grep -n "TTS_SERVICE" android/app/src/main/AndroidManifest.xml
+
       - name: Make app icon and opening screen from logo
         run: npx @capacitor/assets generate --android
 
@@ -50,3 +55,4 @@ jobs:
         with:
           name: Expressly-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          
