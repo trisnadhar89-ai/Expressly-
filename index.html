@@ -81,16 +81,18 @@ var CATS=[
 var FAM=[["👩","Mom","Mom, please come here. I need you."],["👨","Dad","Dad, please come here. I need you."],["🧑","Sibling","Please come here. I need you."],["👵","Grandparent","Grandma, please come here. I need you."],["🧑‍⚕️","Caregiver","Please come here. I need your help."]];
 var app=document.getElementById("app"),state={screen:"welcome",cat:null,sel:null,msg:"",hist:[]};
 var AC=null;
-function beep(times){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();var t=AC.currentTime;for(var i=0;i<times;i++){[880,660].forEach(function(f,j){var o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.connect(g);g.connect(AC.destination);var s=t+i*.7+j*.25;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.25,s+.03);g.gain.exponentialRampToValueAtTime(.0001,s+.22);o.start(s);o.stop(s+.24)})}}catch(e){}}
-function speak(t){try{var s=window.speechSynthesis;if(!s){alert2();return}s.cancel();s.resume();var u=new SpeechSynthesisUtterance(t);var v=s.getVoices().filter(function(x){return /^en/i.test(x.lang)});if(v.length){u.voice=v.find(function(x){return /en-US/i.test(x.lang)})||v[0]}u.lang="en-US";u.rate=.9;u.pitch=1;setTimeout(function(){s.speak(u)},60)}catch(e){alert2()}}
+function beep(times){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.resume)AC.resume();var t=AC.currentTime;for(var i=0;i<times;i++){[880,660].forEach(function(f,j){var o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.connect(g);g.connect(AC.destination);var s=t+i*.7+j*.25;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.25,s+.03);g.gain.exponentialRampToValueAtTime(.0001,s+.22);o.start(s);o.stop(s+.24)})}}catch(e){}}
+function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}try{window.Capacitor.Plugins.TextToSpeech.stop()}catch(e){}}
+function speak(t){try{var C=window.Capacitor;if(C&&C.isPluginAvailable&&C.isPluginAvailable("TextToSpeech")){var T=C.Plugins.TextToSpeech;T.stop().catch(function(){}).then(function(){return T.speak({text:t,lang:"en-US",rate:.9,pitch:1,volume:1,category:"playback"})}).catch(function(){webSpeak(t)});return}}catch(e){}webSpeak(t)}
+function webSpeak(t){try{var s=window.speechSynthesis;if(!s){alert2();return}s.cancel();s.resume();var u=new SpeechSynthesisUtterance(t);var v=s.getVoices().filter(function(x){return /^en/i.test(x.lang)});if(v.length){u.voice=v.find(function(x){return /en-US/i.test(x.lang)})||v[0]}u.lang="en-US";u.rate=.9;u.pitch=1;setTimeout(function(){s.speak(u)},60)}catch(e){alert2()}}
 function alert2(){var n=document.querySelector('.note');if(n)n.textContent='Voice is not supported in this browser. Please open in Chrome.'}
 try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=function(){speechSynthesis.getVoices()}}catch(e){}
 function nav(s,c){state.hist.push([state.screen,state.cat]);go(s,c)}
-function go(s,c){state.screen=s;state.cat=(c===undefined?null:c);state.sel=null;state.msg="";try{speechSynthesis.cancel()}catch(e){}render();window.scrollTo(0,0)}
+function go(s,c){state.screen=s;state.cat=(c===undefined?null:c);state.sel=null;state.msg="";stopSpeak();render();window.scrollTo(0,0)}
 function back(){var h=state.hist.pop();h?go(h[0],h[1]):go("home")}
 function bar(title){return '<div class="bar"><button class="ib" aria-label="Back" onclick="back()">←</button><h2>'+title+'</h2><button class="ib" aria-label="Home" onclick="state.hist=[];go(\'home\')">🏠</button></div>'}
 function msgbar(){return '<div class="msg"><div class="in"><div class="say'+(state.msg?'':' empty')+'" aria-live="polite">'+(state.msg||"Tap a picture to speak")+'</div><button class="ib" aria-label="Repeat voice" '+(state.msg?'':'disabled')+' onclick="speak(state.msg)">🔊</button><button class="ib x" aria-label="Clear message" '+(state.msg?'':'disabled')+' onclick="clr()">✕</button></div></div>'}
-function clr(){state.sel=null;state.msg="";try{speechSynthesis.cancel()}catch(e){}render()}
+function clr(){state.sel=null;state.msg="";stopSpeak();render()}
 function pick(i,fam){var o=(fam?FAM:CATS[state.cat].o)[i];state.sel=i;state.msg=o[2];render();if(fam){beep(2);setTimeout(function(){speak(o[2])},1500)}else speak(o[2]);var el=document.getElementById("o"+i);if(fam&&el)el.classList.add("ring")}
 function render(){var h="";
 if(state.screen=="welcome"){h='<div class="screen welcome"><img class="wlogo" src="logo.png" alt="Expressly">'+
